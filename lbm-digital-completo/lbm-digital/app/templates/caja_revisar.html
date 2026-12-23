@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow"><h1>Revise antes de cerrar</h1>
+<table class="kv big">
+<tr><td>Fondo inicial</td><td>{{ live.opening_amount|colones }}</td></tr>
+<tr><td>+ Ventas en efectivo</td><td>{{ live.sales_by_method.efectivo.total|colones }}</td></tr>
+<tr><td>− Gastos en efectivo</td><td>{{ live.expenses_cash|colones }}</td></tr>
+{% if live.movements_cash_effect %}<tr><td>± Ajustes y devoluciones</td><td>{{ live.movements_cash_effect|colones }}</td></tr>{% endif %}
+<tr class="strong"><td>Efectivo esperado</td><td>{{ live.expected_cash|colones }}</td></tr>
+<tr class="strong"><td>Efectivo contado</td><td>{{ counted|colones }}</td></tr>
+</table>
+{% if diff == 0 %}<div class="result ok">La caja cuadra. Diferencia: ₡0</div>
+{% elif diff < 0 %}<div class="result bad">FALTAN {{ (-diff)|colones }}</div>
+{% else %}<div class="result warn">SOBRAN {{ diff|colones }}</div>{% endif %}
+<p class="muted">Puede cerrar aunque exista una diferencia; quedará anotada en el informe.</p>
+<div class="row">
+  <a class="btn gray" href="/caja/cerrar">Volver a contar</a>
+  <form method="post" action="/caja/cerrar/confirmar" data-confirm="¿Cerrar la caja? Después no se podrá modificar el informe del día." data-confirm-label="Sí, cerrar caja">
+    <input type="hidden" name="counted" value="{{ counted }}"><button class="btn purple xl">Cerrar caja</button></form>
+</div></section>
+{% endblock %}

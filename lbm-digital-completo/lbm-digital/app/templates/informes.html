@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "macros.html" import subnav %}
+{% block content %}
+<h1>Informes y respaldos</h1>{{ subnav(tab) }}
+{% if open %}<div class="notice info"><span>La caja está abierta. Puede ver un informe parcial.</span><a class="btn small blue" href="/informes/{{ open.id }}">Informe parcial</a></div>{% endif %}
+{% if pending %}<div class="notice info"><span>{{ pending }} informe(s) pendiente(s) de enviar por correo.</span>
+<form method="post" action="/informes/reintentar"><button class="btn small blue">Reintentar envío</button></form></div>{% endif %}
+<table class="list"><tr><th>Caja</th><th>Fecha</th><th class="r">Ventas</th><th class="r">Gastos</th><th class="r">Diferencia</th><th></th></tr>
+{% for r in rows %}<tr><td>N.º {{ r.id }}</td><td>{{ r.closed_at|fdt }}</td><td class="r">{{ r.total_sales|colones }}</td><td class="r">{{ r.expenses_total|colones }}</td>
+<td class="r {{ 'bad' if r.difference < 0 else ('warnc' if r.difference > 0) }}">{{ r.difference|colones }}</td><td><a class="btn small blue" href="/informes/{{ r.id }}">Ver informe</a></td></tr>
+{% else %}<tr><td colspan="6" class="muted">Todavía no hay cierres de caja.</td></tr>{% endfor %}</table>
+{% endblock %}

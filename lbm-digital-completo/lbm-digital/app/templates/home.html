@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>¿Qué desea hacer?</h1>
+{% for n in notices %}
+<div class="notice {{ n.kind }}"><span>{{ n.text }}</span><a class="btn small blue" href="{{ n.link }}">{{ n.label }}</a></div>
+{% endfor %}
+<div class="tiles">
+  <a class="tile sale" href="/vender"><b>1. Registrar venta</b><small>Cobrar a un cliente</small></a>
+  <a class="tile inv" href="/inventario"><b>2. Inventario</b><small>{{ summary.total }} artículos{% if summary.agotados or summary.negativos %} · {{ summary.agotados + summary.negativos }} agotados{% endif %}{% if summary.poco %} · {{ summary.poco }} con pocas unidades{% endif %}</small></a>
+  <a class="tile exp" href="/gastos"><b>3. Gastos</b><small>Anotar un pago o compra</small></a>
+  {% if cash_session %}
+  <a class="tile cash" href="/caja/cerrar"><b>4. Cerrar caja</b><small>Contar el dinero y terminar el día</small></a>
+  {% else %}
+  <a class="tile cash" href="/caja"><b>4. Abrir caja</b><small>Empezar el día con el fondo inicial</small></a>
+  {% endif %}
+  <a class="tile hist" href="/historial"><b>5. Historial de ventas</b><small>Buscar, revisar o anular una venta</small></a>
+  <a class="tile rep" href="/informes"><b>6. Informes y respaldos</b><small>Informes, correo, copias de seguridad</small></a>
+</div>
+{% if alerts.negativos or alerts.agotados or alerts.poco %}
+<section class="card"><h2>Existencias que necesitan atención</h2>
+  <ul class="alertlist">
+  {% for p in alerts.negativos %}<li><span class="badge negativo">Vendido sin existencias</span> {{ p.name }} <b>({{ p.stock_display }})</b></li>{% endfor %}
+  {% for p in alerts.agotados %}<li><span class="badge agotado">Agotado</span> {{ p.name }}</li>{% endfor %}
+  {% for p in alerts.poco[:10] %}<li><span class="badge poco">Quedan pocas</span> {{ p.name }} <b>({{ p.stock_display }})</b></li>{% endfor %}
+  </ul><a href="/inventario?estado=agotado">Ver inventario</a>
+</section>
+{% endif %}
+{% endblock %}

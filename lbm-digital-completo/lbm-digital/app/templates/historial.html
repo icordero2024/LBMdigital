@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Historial de ventas</h1>
+<div class="row">
+<form method="get" class="card row"><label>Fecha <input type="date" name="fecha" value="{{ date }}"></label><button class="btn blue small">Ver</button></form>
+<form method="get" class="card row"><label>Buscar por número <input name="numero" inputmode="numeric" size="8"></label><button class="btn blue small">Buscar</button></form>
+</div>
+<table class="list"><tr><th>N.º</th><th>Hora</th><th>Artículos</th><th>Pago</th><th class="r">Total</th><th></th></tr>
+{% for s in rows %}<tr class="{{ 'inactive' if s.voided }}"><td>{{ s.number }}</td><td>{{ s.created_at|ftime }}</td><td>{{ s.summary }}</td><td>{{ s.method_label }}</td>
+<td class="r">{{ s.total_display }}{% if s.voided %} <span class="badge negativo">Anulada</span>{% endif %}</td><td><a class="btn small blue" href="/historial/{{ s.number }}">Ver</a></td></tr>
+{% else %}<tr><td colspan="6" class="muted">No hay ventas en esa fecha.</td></tr>{% endfor %}</table>
+<p><b>{{ count }} venta(s) válidas · {{ total|colones }}</b></p>
+{% endblock %}

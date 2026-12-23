@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Gastos</h1>
+{% if cash_session %}
+<section class="card"><h2>Anotar un gasto</h2>
+<form method="post" action="/gastos/nuevo" class="formgrid">
+  <label class="field">¿En qué se gastó?<input name="description" required maxlength="150" placeholder="Pago de luz, agente de ventas, bolsas…"></label>
+  <label class="field">Monto (₡)<input name="amount" inputmode="numeric" required></label>
+  <fieldset class="field"><legend>¿Cómo se pagó?</legend>
+    <div class="seg">{% for k, v in methods.items() %}<label><input type="radio" name="payment_method" value="{{ k }}" {{ 'checked' if k=='efectivo' }}><span>{{ v }}</span></label>{% endfor %}</div></fieldset>
+  <label class="field">Observaciones (opcional)<input name="notes" maxlength="200"></label>
+  <button class="btn orange xl">Guardar gasto</button>
+</form>
+<p class="muted">Los gastos en efectivo se descuentan del dinero esperado en la caja. Los demás aparecen en el informe pero no cambian el efectivo.</p></section>
+{% else %}<div class="flash warn">Abra la caja para registrar gastos. <a href="/caja">Abrir caja</a></div>{% endif %}
+<section class="card"><h2>Historial de gastos</h2>
+<form method="get" class="row"><label>Desde <input type="date" name="desde" value="{{ d_from }}"></label><label>Hasta <input type="date" name="hasta" value="{{ d_to }}"></label><button class="btn blue small">Ver</button></form>
+<table class="list"><tr><th>Fecha</th><th>Descripción</th><th>Medio</th><th class="r">Monto</th><th></th></tr>
+{% for e in rows %}<tr><td>{{ e.created_at|fdt }}</td><td>{{ e.description }}{% if e.notes %}<br><small class="muted">{{ e.notes }}</small>{% endif %}</td><td>{{ e.method_label }}</td><td class="r">{{ e.amount_display }}</td>
+<td>{% if cash_session and e.session_id == cash_session.id %}<form method="post" action="/gastos/{{ e.id }}/eliminar" data-confirm="¿Eliminar el gasto «{{ e.description }}»?"><button class="btn small red">Eliminar</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No hay gastos en esas fechas.</td></tr>{% endfor %}</table>
+<p><b>Total: {{ total|colones }}</b> · en efectivo: {{ total_cash|colones }}</p></section>
+{% endblock %}

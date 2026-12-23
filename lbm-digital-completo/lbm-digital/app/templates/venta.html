@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "macros.html" import pin %}
+{% block content %}
+<section class="card"><h1>Venta N.º {{ sale.number }} {% if sale.voided %}<span class="badge negativo">ANULADA</span>{% endif %}</h1>
+<p>{{ sale.created_at|fdt }} · Pago: <b>{{ sale.method_label }}</b>{% if sale.sinpe_name %} · SINPE de <b>{{ sale.sinpe_name }}</b>{% endif %}</p>
+<table class="list"><tr><th>Artículo</th><th class="r">Cantidad</th><th class="r">Precio</th><th class="r">Subtotal</th></tr>
+{% for i in sale["items"] %}<tr><td>{{ i.name_snapshot }}{% if i.is_manual %} <small class="muted">(venta rápida)</small>{% endif %}</td><td class="r">{{ i.qty_display }}</td><td class="r">{{ i.price_display }}</td><td class="r">{{ i.subtotal_display }}</td></tr>{% endfor %}</table>
+<p class="big"><b>Total: {{ sale.total_display }}</b>{% if sale.received_display %} · Recibido: {{ sale.received_display }} · Vuelto: {{ sale.change_display }}{% endif %}</p>
+{% if sale.voided %}
+<div class="flash warn">Anulada el {{ sale.voided_at|fdt }}. Motivo: {{ sale.void_reason }}. La devolución quedó registrada en la caja N.º {{ sale.voided_in_session_id }}.</div>
+{% else %}
+<h2>Anular esta venta</h2>
+{% if not open_session %}<div class="flash warn">Para anular hay que abrir la caja primero: la devolución se anota en la caja actual. <a href="/caja">Abrir caja</a></div>{% endif %}
+{% if sale.session_closed and sale.payment_method == 'efectivo' %}<p class="muted">Esta venta es de una caja ya cerrada y se pagó en efectivo: al anular, tendrá que devolver ese dinero al cliente y se descontará del efectivo esperado de hoy.</p>
+{% elif sale.session_closed %}<p class="muted">Esta venta es de una caja ya cerrada: al anular quedará anotado que hay que reembolsar por {{ 'el datáfono' if sale.payment_method=='tarjeta' else 'SINPE' }}.</p>{% endif %}
+<form method="post" action="/historial/{{ sale.number }}/anular" class="formgrid" data-confirm="¿Anular la venta N.º {{ sale.number }}? Se recuperará el inventario." data-confirm-label="Sí, anular">
+  <label class="field">Motivo<input name="reason" required maxlength="150"></label>{{ pin() }}
+  <button class="btn red" {{ 'disabled' if not open_session }}>Anular venta</button></form>
+{% endif %}
+<a class="btn gray" href="/historial">Volver al historial</a></section>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "macros.html" import pin %}
+{% block content %}
+{% if not cash_session %}
+<section class="card narrow"><h1>Abrir caja</h1>
+  <p class="big">Cuente el efectivo que hay en la caja para empezar el día.</p>
+  <form method="post" action="/caja/abrir">
+    <label class="field">Fondo inicial (₡)<input name="amount" inputmode="numeric" autofocus required class="bigin" placeholder="20000"></label>
+    <button class="btn green xl">Abrir caja</button>
+  </form>
+  {% if last %}<p class="muted">Último cierre: {{ last.closed_at|fdt }} · <a href="/informes/{{ last.id }}">ver informe</a></p>{% endif %}
+</section>
+{% else %}
+<h1>Caja abierta</h1>
+<div class="grid2">
+  <section class="card"><h2>Estado</h2>
+    <p>Abierta el {{ cash_session.opened_at|fdt }}</p>
+    <table class="kv"><tr><td>Fondo inicial</td><td>{{ live.opening_amount|colones }}</td></tr>
+    <tr><td>Ventas hasta ahora</td><td>{{ live.total_sales|colones }} ({{ live.sales_count }})</td></tr>
+    <tr><td>Gastos</td><td>{{ live.expenses_total|colones }}</td></tr></table>
+    <div class="row"><a class="btn green" href="/vender">Registrar venta</a><a class="btn purple" href="/caja/cerrar">Cerrar caja</a></div>
+  </section>
+  <section class="card"><h2>Ajuste de dinero en la caja</h2>
+    <p class="muted">Para cuando entra o sale efectivo que no es una venta ni un gasto. Requiere PIN.</p>
+    <form method="post" action="/caja/ajuste">
+      <div class="row"><label><input type="radio" name="direction" value="entrada" checked> Entra dinero</label>
+      <label><input type="radio" name="direction" value="salida"> Sale dinero</label></div>
+      <label class="field">Monto (₡)<input name="amount" inputmode="numeric" required></label>
+      <label class="field">Motivo<input name="reason" required maxlength="150"></label>
+      {{ pin() }}
+      <button class="btn blue">Registrar ajuste</button>
+    </form>
+  </section>
+</div>
+{% if live.movements %}
+<section class="card"><h2>Ajustes y devoluciones de esta caja</h2>
+<table class="list"><tr><th>Hora</th><th>Tipo</th><th>Detalle</th><th class="r">Monto</th></tr>
+{% for m in live.movements %}<tr><td>{{ m.created_at|ftime }}</td><td>{{ labels[m.type] }}</td><td>{{ m.reason }}</td><td class="r">{{ m.amount|colones }}</td></tr>{% endfor %}</table></section>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow"><h1>Cerrar caja</h1>
+{% if pending %}
+  <div class="flash warn">Hay {{ pending|length }} venta(s) en proceso. Termínelas o descártelas antes de cerrar.</div>
+  <a class="btn green" href="/vender">Ir a las ventas en proceso</a>
+{% else %}
+  <p class="big">Cuente todos los billetes y monedas que hay en la caja y escriba el total.</p>
+  <form method="post" action="/caja/cerrar/revisar">
+    <label class="field">Dinero contado (₡)<input name="counted" inputmode="numeric" autofocus required class="bigin"></label>
+    <button class="btn purple xl">Continuar</button>
+  </form>
+{% endif %}
+</section>
+{% endblock %}

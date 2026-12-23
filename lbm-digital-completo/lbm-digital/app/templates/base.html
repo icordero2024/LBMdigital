@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}LBM digital{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">LBM digital</a>
+  <a class="homebtn" href="/">Inicio</a>
+  {% if cash_session %}
+    <a class="chip ok" href="/caja">Caja abierta desde las {{ cash_session.opened_at|ftime }}</a>
+  {% else %}
+    <a class="chip off" href="/caja">Caja cerrada · Abrir caja</a>
+  {% endif %}
+</header>
+<main class="{% block mainclass %}{% endblock %}">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}" role="status">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer>
+  <span>{{ fiscal_notice }}</span>
+  <form method="post" action="/apagar" data-confirm="¿Cerrar el programa LBM digital? Podrá abrirlo de nuevo con el ícono del escritorio." data-confirm-label="Sí, cerrar programa"><button class="linkbtn">Cerrar programa</button></form>
+</footer>
+<dialog id="confirm"><p id="confirm-msg"></p>
+  <div class="row"><button class="btn gray" id="confirm-no" type="button">No, volver</button><button class="btn red" id="confirm-yes" type="button">Sí, continuar</button></div>
+</dialog>
+<script src="/static/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

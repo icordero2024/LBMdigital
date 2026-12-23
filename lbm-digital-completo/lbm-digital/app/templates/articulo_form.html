@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge %}
+{% set v = f if f else (p or {}) %}
+{% set is_medida = (v.get('sell_mode') == 'medida') %}
+{% block content %}
+<section class="card narrow"><h1>{{ 'Editar artículo' if p else 'Nuevo artículo' }}</h1>
+{% if dup %}<div class="flash warn">Ya hay un artículo con ese nombre. Si es otro artículo distinto, confirme abajo.</div>{% endif %}
+<form method="post">
+  {% if dup %}<input type="hidden" name="allow_dup" value="1">{% endif %}
+  <label class="field">Nombre del artículo<input name="name" value="{{ v.get('name','') }}" required maxlength="120" autofocus></label>
+  <label class="field">Código de barras (opcional)<input name="barcode" value="{{ v.get('barcode') or '' }}" maxlength="64" placeholder="Escanee o escriba el código"></label>
+  <fieldset class="field"><legend>¿Cómo se vende?</legend>
+    <div class="seg"><label><input type="radio" name="sell_mode" value="unidad" {{ 'checked' if not is_medida }}><span>Por unidad</span></label>
+    <label><input type="radio" name="sell_mode" value="medida" {{ 'checked' if is_medida }}><span>Por medida (metro, kilo…)</span></label></div></fieldset>
+  <label class="field" id="unitrow">Unidad de medida<input name="unit_label" value="{{ v.get('unit_label') or '' }}" maxlength="12" placeholder="m, kg, lb…"></label>
+  <label class="field"><span id="pricelbl">Precio de venta (₡)</span><input name="price" value="{{ v.get('price','') }}" inputmode="numeric" required></label>
+  {% if not p %}<label class="field">Cantidad disponible<input name="stock" value="{{ v.get('stock','0') }}" inputmode="decimal"></label>{% endif %}
+  <label class="field">Avisar cuando queden (o menos)<input name="min_stock" value="{{ f.get('min_stock', '') if f else (p.min_stock_milli|qty if p else '') }}" inputmode="decimal" placeholder="{{ default_min }}"></label>
+  <div class="row"><button class="btn green xl">{{ 'Sí, guardar de todos modos' if dup else 'Guardar' }}</button>
+  {% if not p %}<button class="btn blue" name="then" value="otro">Guardar y crear otro</button>{% endif %}<a class="btn gray" href="/inventario">Cancelar</a></div>
+</form></section>
+{% if p %}
+<section class="card narrow"><h2>Existencias</h2>
+  <p>Ahora hay <b>{{ p.stock_display }}</b> {{ badge(p) }}</p>
+  <form method="post" action="/inventario/{{ p.id }}/existencias" class="row">
+    <label>Cantidad correcta <input name="stock" inputmode="decimal" required></label>
+    <label>Motivo <input name="note" placeholder="Conteo físico"></label>
+    <button class="btn blue">Corregir existencias</button></form></section>
+<section class="card narrow"><h2>Quitar del inventario</h2>
+  {% if p.active %}
+  <form method="post" action="/inventario/{{ p.id }}/eliminar" data-confirm="¿Eliminar «{{ p.name }}»? Si ya tiene ventas, solo se desactivará para conservar el historial." data-confirm-label="Sí, quitar"><button class="btn red">Eliminar artículo</button></form>
+  {% else %}
+  <form method="post" action="/inventario/{{ p.id }}/activar"><input type="hidden" name="active" value="1"><button class="btn green">Volver a activar</button></form>
+  {% endif %}</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+(function(){const r=document.querySelectorAll('[name=sell_mode]'),u=document.getElementById('unitrow'),l=document.getElementById('pricelbl');
+function s(){const m=document.querySelector('[name=sell_mode]:checked').value==='medida';u.style.display=m?'':'none';l.textContent=m?'Precio por unidad de medida (₡)':'Precio de venta (₡)';}
+r.forEach(x=>x.addEventListener('change',s));s();})();
+</script>{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "macros.html" import subnav, pin %}
+{% block content %}
+<h1>Informes y respaldos</h1>{{ subnav(tab) }}
+<section class="card"><h2>PIN de seguridad</h2>
+<p class="muted">Se pide para anular ventas, ajustar la caja, importar inventario, restaurar respaldos y cambiar el correo.</p>
+{% if not sec.pin_set %}
+<form method="post" action="/ajustes/pin/crear" class="formgrid">
+  <label class="field">Elija un PIN de 4 números<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required class="pin"></label>
+  <label class="field">Repita el PIN<input type="password" name="pin2" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required class="pin"></label>
+  <button class="btn green">Crear PIN</button></form>
+{% else %}
+<p>✔ El PIN está configurado.{% if sec.locked %} <b class="bad">Bloqueado por intentos fallidos; espere {{ sec.seconds_left }} segundos.</b>{% endif %}</p>
+<form method="post" action="/ajustes/pin/cambiar" class="formgrid"><h3>Cambiar PIN</h3>
+  <label class="field">PIN actual<input type="password" name="current" inputmode="numeric" maxlength="4" required class="pin"></label>
+  <label class="field">PIN nuevo<input type="password" name="new1" inputmode="numeric" maxlength="4" required class="pin"></label>
+  <label class="field">Repita el PIN nuevo<input type="password" name="new2" inputmode="numeric" maxlength="4" required class="pin"></label>
+  <button class="btn blue">Cambiar PIN</button></form>
+<p class="muted">Si olvidó el PIN: hay un procedimiento de restablecimiento que requiere estar frente a la computadora (ver el manual).</p>
+{% endif %}</section>
+<section class="card"><h2>Correo para enviar informes</h2>
+<p class="muted">El programa funciona sin internet. El correo solo se usa para enviar informes; si falla, el informe queda guardado y se reintenta después. La contraseña se guarda en el almacén seguro de Windows, no en la base de datos ni en los respaldos.</p>
+{% if sec.pin_set %}
+<form method="post" action="/ajustes/correo" class="formgrid">
+  <label class="field">Servidor<input name="host" value="{{ mail.host }}" required></label>
+  <label class="field">Puerto<input name="port" value="{{ mail.port }}" required inputmode="numeric"></label>
+  <label class="field">Correo que envía (ej. micuenta@gmail.com)<input name="user" value="{{ mail.user }}" required></label>
+  <label class="field">Contraseña de aplicación {% if mail.has_password %}<small class="muted">(ya guardada; deje vacío para conservarla)</small>{% endif %}<input type="password" name="password" autocomplete="new-password"></label>
+  <label class="field">Enviar los informes a<input name="recipient" value="{{ mail.recipient }}" required></label>
+  {{ pin() }}<button class="btn blue">Guardar configuración</button></form>
+{% if mail.configured %}<form method="post" action="/ajustes/correo/probar"><button class="btn gray">Enviar correo de prueba</button></form>{% endif %}
+{% else %}<div class="flash warn">Primero cree el PIN arriba.</div>{% endif %}</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% macro pin(label="PIN de seguridad") %}
+<label class="field">{{ label }}<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" class="pin" placeholder="••••"></label>
+{% endmacro %}
+{% macro badge(p) %}<span class="badge {{ p.stock_status }}">{{ p.stock_status_label }}</span>{% endmacro %}
+{% macro subnav(tab) %}
+<nav class="subnav">
+  <a href="/informes" class="{{ 'on' if tab=='informes' }}">Informes de caja</a>
+  <a href="/respaldos" class="{{ 'on' if tab=='respaldos' }}">Respaldos</a>
+  <a href="/ajustes" class="{{ 'on' if tab=='ajustes' }}">Ajustes (PIN y correo)</a>
+</nav>
+{% endmacro %}

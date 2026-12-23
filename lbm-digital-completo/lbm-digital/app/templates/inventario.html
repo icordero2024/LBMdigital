@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge %}
+{% block content %}
+<h1>Inventario</h1>
+<div class="row">
+  <a class="btn blue" href="/inventario/nuevo">+ Nuevo artículo</a>
+  <a class="btn gray" href="/inventario/exportar.csv">Exportar a Excel (CSV)</a>
+  <a class="btn gray" href="/inventario/importar">Importar desde CSV</a>
+</div>
+<form method="get" class="card row searchbar">
+  <input name="q" value="{{ q }}" placeholder="Buscar por nombre o código de barras" autofocus>
+  <select name="estado"><option value="">Todos</option>
+    <option value="poco" {{ 'selected' if estado=='poco' }}>Quedan pocas ({{ summary.poco }})</option>
+    <option value="agotado" {{ 'selected' if estado=='agotado' }}>Agotados ({{ summary.agotados }})</option>
+    <option value="negativo" {{ 'selected' if estado=='negativo' }}>Vendidos sin existencias ({{ summary.negativos }})</option></select>
+  <label><input type="checkbox" name="inactivos" value="1" {{ 'checked' if inactive }}> Mostrar desactivados</label>
+  <button class="btn blue">Buscar</button>
+</form>
+<table class="list">
+<tr><th>Artículo</th><th>Código</th><th class="r">Precio</th><th class="r">Existencias</th><th>Estado</th><th></th></tr>
+{% for p in rows %}
+<tr class="{{ 'inactive' if not p.active }}"><td><b>{{ p.name }}</b>{% if p.sell_mode == 'medida' %} <small class="muted">(por {{ p.unit_label }})</small>{% endif %}{% if not p.active %} <span class="badge agotado">Desactivado</span>{% endif %}</td>
+<td>{{ p.barcode or '—' }}</td><td class="r">{{ p.price_display }}</td><td class="r">{{ p.stock_display }}</td><td>{{ badge(p) }}</td>
+<td><a class="btn small blue" href="/inventario/{{ p.id }}/editar">Editar</a></td></tr>
+{% else %}<tr><td colspan="6" class="muted">No hay artículos que coincidan.</td></tr>{% endfor %}
+</table>
+{% endblock %}

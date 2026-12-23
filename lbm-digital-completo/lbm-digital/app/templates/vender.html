@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div id="sell" data-draft="{{ draft.id }}">
+<div class="tabs">
+  <span class="tab on">Venta actual</span>
+  {% for d in others %}<a class="tab" href="/vender?borrador={{ d.id }}">En espera: {{ d.count }} art. · {{ d.total_display }}</a>{% endfor %}
+  <form method="post" action="/vender/nueva"><button class="tab plus">+ Otro cliente (poner en espera)</button></form>
+</div>
+<div class="sellgrid">
+  <section class="left">
+    <div class="searchrow">
+      <input id="q" autocomplete="off" autofocus placeholder="Escanee el código de barras o escriba el nombre del artículo">
+      <button class="btn orange" id="quick" type="button">Venta rápida</button>
+    </div>
+    <div id="results" class="results" hidden></div>
+    <div id="msg" class="msg" hidden></div>
+    <table class="cart" id="cart"><thead><tr><th>Artículo</th><th class="r">Precio</th><th class="c">Cantidad</th><th class="r">Subtotal</th><th></th></tr></thead><tbody></tbody></table>
+    <p id="empty" class="muted big center">Todavía no hay artículos. Escanee o busque uno para empezar.</p>
+  </section>
+  <aside class="right">
+    <div class="totalbox"><small>TOTAL A COBRAR</small><div id="total">₡0</div></div>
+    <button class="btn green xl" id="pay-efectivo" disabled>Efectivo <kbd>F2</kbd></button>
+    <button class="btn blue xl" id="pay-tarjeta" disabled>Tarjeta <kbd>F3</kbd></button>
+    <button class="btn purple xl" id="pay-sinpe" disabled>SINPE Móvil <kbd>F4</kbd></button>
+    <form method="post" action="/vender/{{ draft.id }}/descartar" data-confirm="¿Descartar esta venta? Se borrarán los artículos que agregó." data-confirm-label="Sí, descartar"><button class="linkbtn red">Descartar esta venta</button></form>
+  </aside>
+</div>
+</div>
+
+<dialog id="dlg"><div id="dlg-body"></div></dialog>
+<script type="application/json" id="draft-data">{{ draft|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/sell.js"></script>{% endblock %}

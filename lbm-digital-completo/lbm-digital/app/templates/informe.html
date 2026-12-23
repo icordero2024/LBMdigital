@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "macros.html" import subnav %}
+{% block content %}
+<div class="noprint"><h1>{{ 'Informe parcial' if rep.partial else 'Informe de cierre de caja' }}</h1>
+<div class="row">
+  <button class="btn blue" onclick="window.print()">Imprimir</button>
+  <a class="btn gray" href="/informes/{{ rep.session_id }}.pdf" target="_blank">Descargar PDF</a>
+  <a class="btn gray" href="/informes/{{ rep.session_id }}.csv">Descargar ventas (CSV)</a>
+  <a class="btn gray" href="/informes">Volver</a>
+</div>
+<form method="post" action="/informes/{{ rep.session_id }}/enviar" class="card row">
+  {% if mail.configured %}<b>Enviar a {{ mail.recipient }}</b>
+  <label><input type="checkbox" name="csv" value="1" checked> Adjuntar detalle de ventas (CSV)</label>
+  <button class="btn green">Enviar informe por correo</button>
+  {% else %}<span>El correo todavía no está configurado.</span><a class="btn small blue" href="/ajustes">Configurar correo</a>{% endif %}
+</form></div>
+<article class="report card">
+<h2>Caja N.º {{ rep.session_id }}{% if rep.partial %} <span class="badge poco">La caja sigue abierta</span>{% endif %}</h2>
+<p>Apertura: <b>{{ rep.opened_at|fdt }}</b> · Cierre: <b>{{ rep.closed_at|fdt if rep.closed_at else '—' }}</b></p>
+<h3>Ventas por método de pago</h3>
+<table class="kv"><tr><td>Efectivo ({{ rep.sales_by_method.efectivo.count }})</td><td>{{ rep.sales_by_method.efectivo.total|colones }}</td></tr>
+<tr><td>Tarjeta ({{ rep.sales_by_method.tarjeta.count }})</td><td>{{ rep.sales_by_method.tarjeta.total|colones }}</td></tr>
+<tr><td>SINPE Móvil ({{ rep.sales_by_method.sinpe.count }})</td><td>{{ rep.sales_by_method.sinpe.total|colones }}</td></tr>
+<tr class="strong"><td>Total general de ventas ({{ rep.sales_count }})</td><td>{{ rep.total_sales|colones }}</td></tr></table>
+<h3>Efectivo físico en la caja</h3>
+<table class="kv"><tr><td>Fondo inicial</td><td>{{ rep.opening_amount|colones }}</td></tr>
+<tr><td>+ Ventas en efectivo</td><td>{{ rep.sales_by_method.efectivo.total|colones }}</td></tr>
+<tr><td>− Gastos pagados en efectivo</td><td>{{ rep.expenses_cash|colones }}</td></tr>
+<tr><td>± Ajustes y devoluciones en efectivo</td><td>{{ rep.movements_cash_effect|colones }}</td></tr>
+<tr class="strong"><td>Efectivo esperado</td><td>{{ rep.expected_cash|colones }}</td></tr>
+{% if rep.counted_cash is not none %}<tr class="strong"><td>Efectivo contado</td><td>{{ rep.counted_cash|colones }}</td></tr>{% endif %}</table>
+{% if rep.counted_cash is not none %}{% if rep.difference == 0 %}<div class="result ok">La caja cuadró. Diferencia: ₡0</div>
+{% elif rep.difference < 0 %}<div class="result bad">FALTANTE de {{ (-rep.difference)|colones }}</div>{% else %}<div class="result warn">SOBRANTE de {{ rep.difference|colones }}</div>{% endif %}{% endif %}
+<h3>Resultado económico del día</h3>
+<table class="kv"><tr><td>Ventas totales</td><td>{{ rep.total_sales|colones }}</td></tr><tr><td>− Todos los gastos ({{ rep.expenses_total|colones }}; en efectivo {{ rep.expenses_cash|colones }})</td><td>{{ rep.expenses_total|colones }}</td></tr>
+<tr class="strong"><td>Resultado económico</td><td>{{ rep.economic_result|colones }}</td></tr>
+{% if rep.refunds_prior_total %}<tr><td>Devoluciones de ventas anteriores</td><td>−{{ rep.refunds_prior_total|colones }}</td></tr><tr class="strong"><td>Resultado después de devoluciones</td><td>{{ rep.net_result|colones }}</td></tr>{% endif %}</table>
+<p class="muted">El resultado económico no es el dinero que debe haber en la caja: incluye tarjeta, SINPE y gastos pagados por otros medios.</p>
+<h3>Gastos</h3>
+<table class="list">{% for e in rep.expenses %}<tr><td>{{ e.created_at|ftime }}</td><td>{{ e.description }}</td><td>{{ {'efectivo':'Efectivo','tarjeta':'Tarjeta','otro':'Otro'}[e.payment_method] }}</td><td class="r">{{ e.amount|colones }}</td></tr>{% else %}<tr><td class="muted">Sin gastos.</td></tr>{% endfor %}</table>
+<h3>Ajustes y devoluciones de ventas anteriores</h3>
+<table class="list">{% for m in rep.movements %}<tr><td>{{ labels[m.type] }}</td><td>{{ m.reason }}</td><td>{{ 'Afecta el efectivo' if m.affects_cash else 'No afecta el efectivo' }}</td><td class="r">{{ m.amount|colones }}</td></tr>{% else %}<tr><td class="muted">Ninguno.</td></tr>{% endfor %}</table>
+{% if rep.voided_sales %}<h3>Ventas anuladas en este turno</h3><table class="list">{% for v in rep.voided_sales %}<tr><td>N.º {{ v.number }}</td><td>{{ v.void_reason }}</td><td class="r">{{ v.total|colones }}</td></tr>{% endfor %}</table>{% endif %}
+<h3>Artículos vendidos</h3>
+<table class="list"><tr><th>Artículo</th><th class="r">Cantidad</th><th class="r">Total</th></tr>
+{% for i in rep["items"] %}<tr><td>{{ i.name }}{% if i.is_manual %} <small class="muted">(venta rápida)</small>{% endif %}</td><td class="r">{{ i.qty_milli|qty(i.unit_label) }}</td><td class="r">{{ i.total|colones }}</td></tr>{% else %}<tr><td class="muted">Sin ventas.</td></tr>{% endfor %}</table>
+<p class="muted small">{{ fiscal_notice }}</p>
+</article>
+{% endblock %}

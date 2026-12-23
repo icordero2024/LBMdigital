@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "macros.html" import subnav, pin %}
+{% block content %}
+<h1>Informes y respaldos</h1>{{ subnav(tab) }}
+<section class="card"><h2>Copia de seguridad</h2>
+<p>Se crea sola al cerrar la caja. Las copias se guardan en <code>{{ folder }}</code>. <b>Copie las más recientes a una memoria USB</b> para estar protegido si la computadora falla.</p>
+<div class="row"><form method="post" action="/respaldos/crear"><button class="btn green xl">Crear respaldo ahora</button></form></div>
+<p class="muted">Última copia a USB: {{ last_usb|fdt if last_usb else 'nunca' }}</p>
+<form method="post" action="/respaldos/usb" class="card">
+  <h3>Copiar a memoria USB</h3>
+  {% if drives %}<label class="field">Memoria USB detectada<select name="drive">{% for d in drives %}<option>{{ d }}</option>{% endfor %}</select></label>
+  {% else %}<p class="muted">No se detectó ninguna memoria USB. Conéctela, recargue esta página, o escriba la carpeta:</p>{% endif %}
+  <label class="field">O escriba otra carpeta (ej. E:\)<input name="folder_custom" placeholder="E:\"></label>
+  <p class="muted">Sin marcar nada, se copian los 5 respaldos más recientes. Cada copia se verifica.</p>
+  <button class="btn blue">Copiar a USB</button>
+</form>
+<table class="list"><tr><th></th><th>Fecha</th><th>Motivo</th><th>Tamaño</th><th>Estado</th><th>USB</th><th></th></tr>
+{% for b in rows %}<tr><td><input form="usbsel" type="checkbox" name="ids" value="{{ b.id }}"></td><td>{{ b.created_at|fdt }}</td><td>{{ b.reason_label }}</td><td>{{ b.size_display }}</td>
+<td>{% if b.exists and b.verified %}<span class="badge ok">Verificado</span>{% elif b.exists %}Sin verificar{% else %}<span class="badge negativo">Archivo faltante</span>{% endif %}</td>
+<td>{{ b.usb_copied_at|fdate if b.usb_copied_at else '—' }}</td><td>{% if b.exists %}<a class="btn small gray" href="/respaldos/{{ b.id }}/descargar">Descargar</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">Todavía no hay respaldos.</td></tr>{% endfor %}</table>
+<form id="usbsel" method="post" action="/respaldos/usb" class="row"><label>Carpeta o unidad para las copias marcadas <input name="folder_custom" placeholder="E:\"></label><button class="btn small blue">Copiar las marcadas</button></form>
+</section>
+<section class="card"><h2>Restaurar datos</h2>
+<div class="flash warn"><b>Cuidado:</b> restaurar reemplaza TODOS los datos actuales por los del respaldo. Antes se guarda automáticamente una copia de lo que hay ahora. Úselo, por ejemplo, al pasar a otra computadora.</div>
+<form method="post" action="/respaldos/restaurar" enctype="multipart/form-data" class="formgrid" data-confirm="¿Restaurar este respaldo? Se reemplazarán los datos actuales." data-confirm-label="Sí, restaurar">
+  <input type="file" name="file" accept=".lbmbackup" required>
+  <label><input type="checkbox" name="understand" value="1" required> Entiendo que se reemplazarán los datos actuales</label>
+  {{ pin() }}<button class="btn red">Restaurar respaldo</button></form>
+<p class="muted">El PIN y la contraseña del correo no viajan en los respaldos: en una computadora nueva se configuran de nuevo.</p></section>
+{% endblock %}

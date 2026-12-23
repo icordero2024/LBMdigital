@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "macros.html" import pin %}
+{% block content %}
+<section class="card narrow"><h1>Importar inventario</h1>
+<form method="post" enctype="multipart/form-data">
+  <p>Elija un archivo CSV con las columnas <b>nombre, codigo_barras, precio, cantidad</b> (y opcionalmente se_vende_por, unidad). Lo más fácil es usar «Exportar» y editar ese archivo.</p>
+  <input type="file" name="file" accept=".csv,.txt" required>
+  <button class="btn blue">Revisar archivo</button> <a class="btn gray" href="/inventario">Cancelar</a>
+</form>
+<p class="muted">Antes de guardar nada verá un resumen. Cuidado: si abre el CSV en Excel, la columna del código de barras debe ser texto, o Excel dañará los códigos largos.</p></section>
+{% if parsed %}
+<section class="card"><h2>Vista previa</h2>
+<p><b>Se crearán {{ parsed.counts.crear }}</b> · <b>se actualizarán {{ parsed.counts.actualizar }}</b> · {{ parsed.counts.sin_cambios }} sin cambios · <b class="{{ 'bad' if parsed.counts.error }}">{{ parsed.counts.error }} con errores</b></p>
+<table class="list"><tr><th>Fila</th><th>Artículo</th><th>Qué pasará</th></tr>
+{% for r in parsed.rows if r.action != 'sin_cambios' %}
+<tr><td>{{ r.line }}</td><td>{{ r.name }}</td><td>{% if r.action == 'error' %}<span class="badge negativo">Error</span> {{ r.errors|join(' · ') }}
+{% elif r.action == 'crear' %}<span class="badge ok">Crear</span>{% else %}<span class="badge poco">Actualizar</span> {{ r.changes|join(', ') }}{% endif %}</td></tr>{% endfor %}</table>
+{% if parsed.counts.error %}<div class="flash error">Corrija los errores en el archivo y cárguelo de nuevo. No se importó nada.</div>
+{% elif parsed.counts.crear or parsed.counts.actualizar %}
+<form method="post" action="/inventario/importar/aplicar" data-confirm="¿Aplicar estos cambios al inventario?" data-confirm-label="Sí, importar">
+  <input type="hidden" name="token" value="{{ token }}">{{ pin() }}<button class="btn green xl">Aplicar cambios</button></form>
+{% else %}<p>No hay nada que cambiar.</p>{% endif %}
+</section>{% endif %}
+{% endblock %}
